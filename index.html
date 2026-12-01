@@ -417,7 +417,7 @@
       </button>
     </div>
 
-    <p class="ver">ver.10</p>
+    <p class="ver">ver.11</p>
   </main>
 
   <!-- 優先席の申込シート（マイチケットから） -->
@@ -719,7 +719,17 @@
       const no = document.createElement('div'); no.className = 'tk-no'; no.textContent = t.label;
       const meta = document.createElement('div'); meta.className = 'tk-meta'; meta.textContent = t.name + '　' + t.at + ' 登録';
       main.appendChild(label); main.appendChild(no); main.appendChild(meta);
-      if (t.seat && t.seatNo) {
+      if (t.companionOf) {
+        // 誰かの付き添いとして優先席がある
+        const chip = document.createElement('span');
+        chip.className = 'seat-chip ' + (t.companionSeatNo ? 'fixed' : 'on');
+        chip.innerHTML = ICON_CHAIR + '<span></span>';
+        chip.lastChild.textContent = t.companionSeatNo ? '優先席 ' + t.companionSeatNo : '優先席（付き添い）';
+        main.appendChild(chip);
+        const c = document.createElement('div'); c.className = 'comp-line';
+        c.textContent = 'No.' + t.companionOf + ' の付き添い';
+        main.appendChild(c);
+      } else if (t.seat && t.seatNo) {
         // 席番号が出ていたら表示だけ（取り消しはトークで）
         const chip = document.createElement('span');
         chip.className = 'seat-chip fixed';
@@ -815,6 +825,7 @@
     if (r.ok) {
       let m = '整理番号 ' + r.label + ' を登録しました！\n「マイチケット」でいつでも確認できます。';
       if (r.seat) m += '\n優先席のお申し込みも受け付けました' + (r.companion ? '（付き添い No.' + r.companion + '）' : '') + '。席番号は公演前にお知らせします。';
+      if (r.companionOf) m += '\nこの番号は No.' + r.companionOf + ' の付き添いとして、優先席をご用意しています。';
       if (r.seatFull) m += '\n※優先席は満席のため、お申し込みできませんでした。申し訳ありません。';
       showMsg('msgTicket', !r.seatFull, m);
       $('ticketNo').value = '';
