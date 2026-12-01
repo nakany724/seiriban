@@ -187,6 +187,32 @@
   }
   .badge.show { display: block; }
 
+  /* ===== 写真 ===== */
+  .photo {
+    position: relative; display: block; border: 2px dashed #D4D4DA; border-radius: 16px;
+    background: var(--field); overflow: hidden; cursor: pointer;
+  }
+  .photo input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .photo-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    min-height: 150px; color: var(--sub); font-size: 14px; font-weight: 700; text-align: center; padding: 16px;
+  }
+  .photo-empty small { font-size: 12px; font-weight: 600; color: var(--mute); }
+  .photo img { display: none; width: 100%; max-height: 280px; object-fit: contain; background: #111; }
+  .photo.has { border-style: solid; border-color: var(--ink); }
+  .photo.has img { display: block; }
+  .photo.has .photo-empty { display: none; }
+  .link { background: none; border: none; color: var(--accent); font-weight: 800; font-size: 13px; padding: 8px 0 0; font-family: inherit; cursor: pointer; }
+  .req { color: var(--accent); font-weight: 800; margin-left: 4px; }
+
+  /* ===== 年代チップ ===== */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button {
+    padding: 10px 14px; border-radius: 999px; border: 2px solid var(--line); background: #fff;
+    font-size: 14px; font-weight: 800; color: var(--ink); font-family: inherit; cursor: pointer;
+  }
+  .chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
   .loading { text-align: center; color: var(--mute); padding: 40px 0; font-size: 14px; font-weight: 700; }
   .ver { text-align: center; color: #C8C8CE; font-size: 11px; margin-top: 36px; }
 </style>
@@ -223,8 +249,27 @@
       </div>
 
       <div class="field">
+        <label for="photoInput">チケットの写真<span class="req" id="photoReq">必須</span></label>
+        <label class="photo" id="photoBox">
+          <input type="file" id="photoInput" accept="image/*">
+          <div class="photo-empty">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            タップして撮影・選択
+            <small>整理番号がはっきり写るように撮ってください</small>
+          </div>
+          <img id="photoPreview" alt="チケットの写真">
+        </label>
+        <button type="button" class="link" id="photoClear" hidden>写真を選び直す</button>
+      </div>
+
+      <div class="field">
         <label for="name">お名前<span class="opt">ニックネーム可</span></label>
         <input id="name" maxlength="30" autocomplete="name" placeholder="例：ながり">
+      </div>
+
+      <div class="field">
+        <label>年代<span class="req">必須</span></label>
+        <div class="chips" id="ageChips"></div>
       </div>
 
       <div class="field">
@@ -294,7 +339,7 @@
       <div class="msg" id="msgLost"></div>
     </section>
 
-    <p class="ver">ver.4.1</p>
+    <p class="ver">ver.5</p>
   </main>
 
   <!-- タブバー -->
@@ -332,6 +377,11 @@
     '町・村': ['蔵王町','七ヶ宿町','大河原町','村田町','柴田町','川崎町','丸森町','亘理町','山元町','松島町','七ヶ浜町',
       '利府町','大和町','大郷町','大衡村','色麻町','加美町','涌谷町','美里町','女川町','南三陸町']
   };
+
+  const AGES = ['10代', '20代', '30代', '40代', '50代', '60代', '70代以上', '回答しない'];
+  let photoData = '';        // 送る写真（縮小済み）
+  let photoRequired = true;  // 「設定」シートで変えられる
+  let selectedAge = '';
 
   const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="7.5 12.5 10.5 15.5 16.5 9"/></svg>';
   const ICON_LOST = '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="7.5" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12" y2="16.5"/></svg>';
@@ -380,6 +430,71 @@
       $('cityField').classList.toggle('open', open);
       if (!open) city.value = '';
     });
+  }
+
+  // 年代チップ
+  function setupAges() {
+    const box = $('ageChips');
+    AGES.forEach(a => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = a; b.dataset.age = a;
+      b.addEventListener('click', () => selectAge(a));
+      box.appendChild(b);
+    });
+  }
+  function selectAge(a) {
+    selectedAge = a;
+    document.querySelectorAll('#ageChips button').forEach(b => b.classList.toggle('on', b.dataset.age === a));
+  }
+
+  // 写真：選んだら縮小して（長い辺1400px・JPEG）プレビュー
+  async function compressImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url;
+      });
+      const max = 1400;
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      return c.toDataURL('image/jpeg', 0.72);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  function setupPhoto() {
+    $('photoInput').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      clearMsg('msgTicket');
+      try {
+        photoData = await compressImage(f);
+        $('photoPreview').src = photoData;
+        $('photoBox').classList.add('has');
+        $('photoClear').hidden = false;
+      } catch (err) {
+        clearPhoto();
+        showMsg('msgTicket', false, 'この写真は読み込めませんでした。別の写真を選んでください。');
+      }
+    });
+    $('photoClear').addEventListener('click', () => { clearPhoto(); $('photoInput').click(); });
+  }
+  function clearPhoto() {
+    photoData = '';
+    $('photoInput').value = '';
+    $('photoPreview').removeAttribute('src');
+    $('photoBox').classList.remove('has');
+    $('photoClear').hidden = true;
+  }
+  function applyConfig(cfg) {
+    if (!cfg) return;
+    applyBackground(cfg.bg);
+    photoRequired = cfg.photoRequired !== false;
+    const req = $('photoReq');
+    req.textContent = photoRequired ? '必須' : '任意';
+    req.className = photoRequired ? 'req' : 'opt';
   }
 
   // GASに送る（IDトークンをつけて送り、本人確認はGAS側で行う）
@@ -484,7 +599,7 @@
     if (r.ok) {
       myTickets = r.tickets || [];
       renderMine();
-      if (r.config) applyBackground(r.config.bg);
+      applyConfig(r.config);
     } else {
       $('myList').innerHTML = '';
       const d = document.createElement('div'); d.className = 'msg ng'; d.textContent = r.error || '読み込めませんでした。';
@@ -499,15 +614,20 @@
     const no = $('ticketNo').value.trim();
     const name = $('name').value.trim();
     if (!no) return showMsg('msgTicket', false, '整理番号を入力してください。');
+    if (photoRequired && !photoData) return showMsg('msgTicket', false, 'チケットの写真を添付してください。');
     if (!name) return showMsg('msgTicket', false, 'お名前を入力してください。');
+    if (!selectedAge) return showMsg('msgTicket', false, '年代を選んでください。');
     const btn = $('btnTicket');
-    btn.disabled = true; btn.textContent = '登録中…';
-    const r = await api('submitTicket', { ticket: no, name: name, pref: $('pref').value, city: $('city').value });
+    btn.disabled = true; btn.textContent = photoData ? '写真を送っています…' : '登録中…';
+    const r = await api('submitTicket', {
+      ticket: no, name: name, age: selectedAge, pref: $('pref').value, city: $('city').value, photo: photoData
+    });
     btn.disabled = false; btn.textContent = '登録する';
     if (r.ok) {
       showMsg('msgTicket', true, '整理番号 ' + r.label + ' を登録しました！\n「マイチケット」でいつでも確認できます。');
       $('ticketNo').value = '';
-      try { localStorage.setItem('seiriban_name', name); } catch (e) {}
+      clearPhoto();
+      try { localStorage.setItem('seiriban_name', name); localStorage.setItem('seiriban_age', selectedAge); } catch (e) {}
       loadMine();
     } else {
       showMsg('msgTicket', false, r.error || '登録できませんでした。');
@@ -539,8 +659,13 @@
   (async () => {
     renderCountdown();
     setupPlaces();
+    setupAges();
+    setupPhoto();
     document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-    try { const n = localStorage.getItem('seiriban_name'); if (n) $('name').value = n; } catch (e) {}
+    try {
+      const n = localStorage.getItem('seiriban_name'); if (n) $('name').value = n;
+      const a = localStorage.getItem('seiriban_age'); if (a && AGES.includes(a)) selectAge(a);
+    } catch (e) {}
 
     try {
       await liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true });
