@@ -411,13 +411,14 @@
     <div class="talk talk-only" id="talkCard" hidden>
       <h4>困ったときは</h4>
       <p>登録や優先席のこと、チケットの紛失など、公式LINEのトークでスタッフがお答えします。</p>
+      <button type="button" class="btn outline" id="friendBtn" style="height:50px;font-size:15px;">公式LINEを友だち追加する（最新情報が届きます）</button>
       <button type="button" class="btn line" id="talkBtn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
         トークで相談する
       </button>
     </div>
 
-    <p class="ver">ver.11</p>
+    <p class="ver">ver.13</p>
   </main>
 
   <!-- 優先席の申込シート（マイチケットから） -->
@@ -433,6 +434,17 @@
       <button type="button" class="btn primary" id="mOk">申し込む</button>
       <button type="button" class="btn outline" id="mCancel">やめる</button>
       <div class="msg" id="msgModal"></div>
+    </div>
+  </div>
+
+  <!-- 友だち追加のおすすめ（公式の友だち追加画面が使えないときの代わり） -->
+  <div class="modal" id="friendModal" hidden>
+    <div class="modal-bg" id="friendModalBg"></div>
+    <div class="modal-sheet">
+      <h3>公式LINEを友だち追加しませんか？</h3>
+      <p class="lead">ライブの最新情報や、当日のご案内をお届けします。すでに友だちの方は、このまま閉じてください。</p>
+      <button type="button" class="btn line" id="fOk">友だち追加する</button>
+      <button type="button" class="btn outline" id="fLater">閉じる</button>
     </div>
   </div>
 
@@ -547,6 +559,10 @@
     $('mOk').addEventListener('click', submitSeatModal);
     $('assistBtn').addEventListener('click', () => openTalk(TALK_REGISTER));
     $('talkBtn').addEventListener('click', () => openTalk(TALK_HELP));
+    $('friendBtn').addEventListener('click', openFriendPage);
+    $('fOk').addEventListener('click', () => { $('friendModal').hidden = true; openFriendPage(); });
+    $('fLater').addEventListener('click', () => { $('friendModal').hidden = true; });
+    $('friendModalBg').addEventListener('click', () => { $('friendModal').hidden = true; });
   }
   let modalTicket = null;
   function openSeatModal(t) {
@@ -575,6 +591,30 @@
       if (liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; }
     } catch (e) {}
     location.href = url;
+  }
+
+  // 公式LINEの友だち追加ページを開く
+  function openFriendPage() {
+    if (!oaId) return;
+    const url = 'https://line.me/R/ti/p/' + encodeURIComponent(oaId);
+    try { if (liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; } } catch (e) {}
+    location.href = url;
+  }
+
+  // 登録が終わったら、友だち追加をおすすめする
+  //  ① 公式LINEがミニアプリに「リンク」されていれば、LINE公式の友だち追加画面を出す
+  //     （すでに友だちなら、何も出ずに自動で閉じる）
+  //  ② リンクされていなければ、この端末で1回だけ、自前の案内を出す
+  async function suggestFriend() {
+    try {
+      if (liff.isInClient() && typeof liff.requestFriendship === 'function') {
+        await liff.requestFriendship();
+        return;
+      }
+    } catch (e) { /* リンクされていないなど → ②へ */ }
+    if (!oaId) return;
+    try { if (localStorage.getItem('seiriban_friend_asked')) return; localStorage.setItem('seiriban_friend_asked', '1'); } catch (e) {}
+    $('friendModal').hidden = false;
   }
 
   function setupAges() {
@@ -831,6 +871,7 @@
       $('ticketNo').value = '';
       clearPhoto();
       try { localStorage.setItem('seiriban_name', name); localStorage.setItem('seiriban_age', selectedAge); } catch (e) {}
+      setTimeout(suggestFriend, 600);
       loadMine();
     } else {
       showMsg('msgTicket', false, r.error || '登録できませんでした。');
@@ -882,8 +923,13 @@
     // 登録済みの番号を読んでから、最初に出すタブを決める
     await loadMine();
     $('loading').style.display = 'none';
-    const page = new URLSearchParams(location.search).get('page');
-    if (['ticket', 'mine', 'lost'].includes(page)) switchTab(page);
+    const params = new URLSearchParams(location.search);
+    const page = params.get('page');
+    const preNo = (params.get('no') || '').replace(/\D/g, '').slice(0, 4);  // QRに番号が入っている場合
+    if (preNo && !myTickets.some(t => t.no === Number(preNo))) {
+      $('ticketNo').value = preNo;
+      switchTab('ticket');
+    } else if (['ticket', 'mine', 'lost'].includes(page)) switchTab(page);
     else switchTab(myTickets.length > 0 ? 'mine' : 'ticket');
   })();
 </script>
