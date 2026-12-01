@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>整理番号の登録｜エンターテイナー Reprise</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root {
+    --bg: #16181C; --card: #22252B; --field: #15171B; --line: #33373F;
+    --text: #FFFFFF; --sub: #B9BDC4; --dim: #8A8F98;
+    --accent: #FA233B; --ok: #06C755; --warn: #F5A623;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 16px; line-height: 1.6;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header { padding: 24px 20px 8px; }
+  .eyebrow { color: var(--dim); font-size: 11px; letter-spacing: .14em; font-weight: 700; }
+  h1 { font-size: 22px; margin: 4px 0 4px; }
+  .date { color: var(--sub); font-size: 13px; }
+  nav {
+    display: flex; gap: 6px; padding: 10px 16px;
+    position: sticky; top: 0; background: var(--bg); z-index: 1;
+  }
+  nav button {
+    flex: 1; padding: 10px 4px; border: 1px solid var(--line); background: transparent;
+    color: var(--sub); border-radius: 999px; font-size: 13px; font-weight: 700;
+  }
+  nav button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  main { padding: 4px 16px 40px; }
+  section { display: none; }
+  section.on { display: block; }
+  .card { background: var(--card); border-radius: 16px; padding: 18px; margin-top: 10px; }
+  label { display: block; font-size: 13px; color: var(--sub); margin: 16px 0 6px; font-weight: 700; }
+  .card > label:first-child { margin-top: 0; }
+  input, select, textarea {
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--field); color: var(--text); font-size: 16px; font-family: inherit;
+  }
+  input.big { font-size: 30px; font-weight: 800; letter-spacing: .12em; text-align: center; }
+  .hint { font-size: 12px; color: var(--sub); margin-top: 6px; }
+  .btn {
+    display: block; width: 100%; margin-top: 20px; padding: 14px; border: none; border-radius: 12px;
+    background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; font-family: inherit;
+  }
+  .btn:disabled { opacity: .45; }
+  .msg { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; display: none; white-space: pre-wrap; }
+  .msg.ok { display: block; background: rgba(6,199,85,.15); color: #7CE6A7; }
+  .msg.ng { display: block; background: rgba(250,35,59,.15); color: #FF9AA6; }
+  .ticket {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--card); border-radius: 16px; padding: 16px 18px; margin-top: 10px;
+    border-left: 6px solid var(--ok);
+  }
+  .ticket.lost { border-left-color: var(--warn); }
+  .ticket .no { font-size: 30px; font-weight: 800; letter-spacing: .08em; line-height: 1.2; }
+  .ticket .meta { font-size: 12px; color: var(--sub); }
+  .badge {
+    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    background: rgba(6,199,85,.18); color: #7CE6A7;
+  }
+  .ticket.lost .badge { background: rgba(245,166,35,.18); color: #F5C26B; }
+  .empty { color: var(--sub); text-align: center; padding: 28px 0; font-size: 14px; }
+  .note { font-size: 13px; color: var(--sub); margin: 14px 4px 0; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; color: var(--text); margin-top: 18px; }
+  .check input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">TICKET</div>
+    <h1>整理番号の登録</h1>
+    <div class="date">長利和季 仙台PIT ワンマンライブ "エンターテイナー Reprise"<br>2027年6月12日（土）仙台PIT</div>
+  </header>
+
+  <nav>
+    <button type="button" data-tab="ticket" class="on">登録する</button>
+    <button type="button" data-tab="mine">登録した番号</button>
+    <button type="button" data-tab="lost">紛失・破損</button>
+  </nav>
+
+  <main>
+    <div id="loading" class="empty">読み込み中…</div>
+
+    <!-- 登録する -->
+    <section id="tab-ticket">
+      <div class="card">
+        <label for="ticketNo">整理番号</label>
+        <input id="ticketNo" class="big" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0001" autocomplete="off">
+        <div class="hint">チケットに書かれている番号（1〜1451）</div>
+
+        <label for="name">お名前（ニックネーム可）</label>
+        <input id="name" maxlength="30" autocomplete="name">
+
+        <label for="pref">お住まいの都道府県（任意）</label>
+        <select id="pref"><option value="">選ばない</option></select>
+
+        <button type="button" class="btn" id="btnTicket">登録する</button>
+        <div class="msg" id="msgTicket"></div>
+      </div>
+      <p class="note">チケットを何枚かお持ちの方は、1枚ずつ登録してください。<br>登録しておくと、チケットを紛失・破損したときも当日受付でご入場いただけます。</p>
+    </section>
+
+    <!-- 登録した番号 -->
+    <section id="tab-mine">
+      <div id="myList"><div class="empty">読み込み中…</div></div>
+      <p class="note">チケットを紛失・破損した方は、当日受付でこの画面をお見せください。</p>
+    </section>
+
+    <!-- 紛失・破損 -->
+    <section id="tab-lost">
+      <div class="card">
+        <label for="lostNo">整理番号</label>
+        <select id="lostNo"></select>
+        <div class="hint">ここに出てくるのは、このLINEで登録した番号だけです。</div>
+
+        <label for="lostKind">内容</label>
+        <select id="lostKind"><option>紛失</option><option>破損</option></select>
+
+        <label for="lostText">くわしい状況（任意）</label>
+        <textarea id="lostText" rows="3" maxlength="300"></textarea>
+
+        <label class="check">
+          <input type="checkbox" id="lostAgree">
+          <span>ご連絡いただいた番号の元のチケットは無効になります。当日は受付で「登録した番号」の画面をお見せください。</span>
+        </label>
+
+        <button type="button" class="btn" id="btnLost" disabled>連絡する</button>
+        <div class="msg" id="msgLost"></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+  // ===================== 設定（ここだけ書き換える） =====================
+  const LIFF_ID = '';  // LINEミニアプリのLIFF ID（例：2010741413-xxxxxxxx）
+  const GAS_URL = '';  // GASのウェブアプリURL（https://script.google.com/macros/s/…/exec）
+
+  // ===================== ここから下は触らなくてOK =====================
+  const PREFS = ['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県',
+    '埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県',
+    '静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県',
+    '岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県',
+    '大分県','宮崎県','鹿児島県','沖縄県'];
+
+  let myTickets = [];
+  const $ = (id) => document.getElementById(id);
+
+  function showMsg(id, ok, text) { const el = $(id); el.className = 'msg ' + (ok ? 'ok' : 'ng'); el.textContent = text; }
+  function clearMsg(id) { const el = $(id); el.className = 'msg'; el.textContent = ''; }
+
+  function switchTab(name) {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+    document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === 'tab-' + name));
+  }
+
+  // GASに送る（IDトークンをつけて送り、本人確認はGAS側で行う）
+  async function api(action, data) {
+    const idToken = liff.getIDToken();
+    if (!idToken) {
+      liff.login({ redirectUri: location.href });
+      return { ok: false, error: 'ログインしています…' };
+    }
+    try {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        body: JSON.stringify(Object.assign({ action: action, idToken: idToken }, data || {}))
+      });
+      return await res.json();
+    } catch (e) {
+      return { ok: false, error: '通信できませんでした。電波の良いところで、もう一度お試しください。' };
+    }
+  }
+
+  function renderMine() {
+    const box = $('myList');
+    box.innerHTML = '';
+    if (myTickets.length === 0) {
+      const d = document.createElement('div');
+      d.className = 'empty';
+      d.textContent = 'まだ登録された整理番号はありません。';
+      box.appendChild(d);
+    }
+    myTickets.forEach(t => {
+      const lost = t.status !== '有効';
+      const row = document.createElement('div');
+      row.className = 'ticket' + (lost ? ' lost' : '');
+      const left = document.createElement('div');
+      const no = document.createElement('div'); no.className = 'no'; no.textContent = t.label;
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = t.name + '　' + t.at + ' 登録';
+      left.appendChild(no); left.appendChild(meta);
+      const badge = document.createElement('span'); badge.className = 'badge';
+      badge.textContent = lost ? '紛失・破損のご連絡済み' : '登録済み';
+      row.appendChild(left); row.appendChild(badge);
+      box.appendChild(row);
+    });
+
+    // 紛失・破損の選択肢（有効な番号だけ）
+    const sel = $('lostNo');
+    sel.innerHTML = '';
+    const valid = myTickets.filter(t => t.status === '有効');
+    if (valid.length === 0) {
+      const o = document.createElement('option'); o.value = ''; o.textContent = '登録済みの番号がありません';
+      sel.appendChild(o);
+    }
+    valid.forEach(t => {
+      const o = document.createElement('option'); o.value = t.no; o.textContent = t.label;
+      sel.appendChild(o);
+    });
+    updateLostButton();
+  }
+
+  function updateLostButton() {
+    $('btnLost').disabled = !($('lostAgree').checked && $('lostNo').value);
+  }
+
+  async function loadMine() {
+    const r = await api('getMyTickets');
+    if (r.ok) { myTickets = r.tickets || []; renderMine(); }
+    else { $('myList').innerHTML = ''; const d = document.createElement('div'); d.className = 'empty'; d.textContent = r.error || '読み込めませんでした。'; $('myList').appendChild(d); }
+  }
+
+  // 登録する
+  $('btnTicket').addEventListener('click', async () => {
+    clearMsg('msgTicket');
+    const no = $('ticketNo').value.trim();
+    const name = $('name').value.trim();
+    if (!no) return showMsg('msgTicket', false, '整理番号を入力してください。');
+    if (!name) return showMsg('msgTicket', false, 'お名前を入力してください。');
+    const btn = $('btnTicket');
+    btn.disabled = true; btn.textContent = '登録中…';
+    const r = await api('submitTicket', { ticket: no, name: name, pref: $('pref').value });
+    btn.disabled = false; btn.textContent = '登録する';
+    if (r.ok) {
+      showMsg('msgTicket', true, '整理番号 ' + r.label + ' を登録しました！\n「登録した番号」でいつでも確認できます。');
+      $('ticketNo').value = '';
+      try { localStorage.setItem('seiriban_name', name); } catch (e) {}
+      loadMine();
+    } else {
+      showMsg('msgTicket', false, r.error || '登録できませんでした。');
+    }
+  });
+
+  // 紛失・破損を連絡する
+  $('lostAgree').addEventListener('change', updateLostButton);
+  $('lostNo').addEventListener('change', updateLostButton);
+  $('btnLost').addEventListener('click', async () => {
+    clearMsg('msgLost');
+    const btn = $('btnLost');
+    btn.disabled = true; btn.textContent = '送信中…';
+    const r = await api('submitLost', { ticket: $('lostNo').value, kind: $('lostKind').value, text: $('lostText').value });
+    btn.textContent = '連絡する';
+    if (r.ok) {
+      showMsg('msgLost', true, '整理番号 ' + r.label + ' の' + $('lostKind').value + 'のご連絡を受け付けました。\n当日は受付で「登録した番号」の画面をお見せください。');
+      $('lostText').value = ''; $('lostAgree').checked = false;
+      await loadMine();
+    } else {
+      showMsg('msgLost', false, r.error || '送信できませんでした。');
+      updateLostButton();
+    }
+  });
+
+  // 起動
+  (async () => {
+    const sel = $('pref');
+    PREFS.forEach(p => { const o = document.createElement('option'); o.textContent = p; sel.appendChild(o); });
+    document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    try { const n = localStorage.getItem('seiriban_name'); if (n) $('name').value = n; } catch (e) {}
+
+    try {
+      await liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true });
+    } catch (e) {
+      $('loading').textContent = '読み込みに失敗しました。LINEアプリから開き直してください。';
+      return;
+    }
+    $('loading').style.display = 'none';
+    const page = new URLSearchParams(location.search).get('page');
+    switchTab(['ticket', 'mine', 'lost'].includes(page) ? page : 'ticket');
+    loadMine();
+  })();
+</script>
+</body>
+</html>
