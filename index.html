@@ -213,6 +213,40 @@
   }
   .chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 
+  /* ===== 椅子席 ===== */
+  .field > label.check { display: flex; font-size: 13px; font-weight: 400; margin: 0; }
+  .check b { font-size: 15px; font-weight: 800; }
+  .seat-chip {
+    margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+    border-radius: 999px; border: 2px solid var(--ink); background: rgba(255,255,255,.55);
+    font-size: 12px; font-weight: 800; font-family: inherit; color: var(--ink); cursor: pointer;
+  }
+  .seat-chip.on { background: var(--ink); color: #fff; }
+  .seat-chip svg { width: 16px; height: 16px; }
+  .seat-chip:disabled { opacity: .5; }
+  .seat-chip.fixed { cursor: default; opacity: 1; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 14px; padding: 7px 14px; }
+  .seat-left { font-weight: 800; color: var(--accent); }
+  .check.off { opacity: .45; pointer-events: none; }
+
+  .talk {
+    margin-top: 28px; padding: 18px; border-radius: 18px; border: 2px solid var(--ink); background: #fff;
+  }
+  .talk h4 { margin: 0 0 4px; font-size: 16px; font-weight: 900; }
+  .talk p { margin: 0 0 12px; font-size: 13px; color: var(--sub); }
+  .btn.line { background: #06C755; border-color: #06C755; color: #fff; height: 50px; font-size: 15px; }
+  .comp-line { font-size: 12px; font-weight: 800; margin-top: 6px; }
+
+  /* ===== 下から出るシート ===== */
+  .modal { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; }
+  .modal[hidden] { display: none; }
+  .modal-bg { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .modal-sheet {
+    position: relative; width: 100%; background: #fff; border-radius: 24px 24px 0 0;
+    padding: 26px 20px calc(24px + env(safe-area-inset-bottom)); animation: up .25s ease;
+  }
+  .modal-sheet h3 { font-size: 22px; font-weight: 900; margin: 0; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
   .loading { text-align: center; color: var(--mute); padding: 40px 0; font-size: 14px; font-weight: 700; }
   .ver { text-align: center; color: #C8C8CE; font-size: 11px; margin-top: 36px; }
 </style>
@@ -271,6 +305,24 @@
         <label>年代<span class="req">必須</span></label>
         <div class="chips" id="ageChips"></div>
       </div>
+
+      <div class="field" id="seatField">
+        <label for="seatCheck">優先席（椅子席）<span class="opt">ご希望の方のみ・無料</span></label>
+        <label class="check" id="seatBox">
+          <input type="checkbox" id="seatCheck">
+          <span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 10 18 20 6"/></svg></span>
+          <span><b>優先席を申し込む</b><br>ご高齢の方、妊娠中の方、体調などの理由で、立ったままのご観覧がむずかしい方はチェックしてください。理由をお聞きすることはありません。</span>
+        </label>
+        <div class="hint"><span class="seat-left" id="seatLeft"></span>チケット1枚（1名）ごとのお申し込みです。先着順で受け付け、席番号は公演前に「マイチケット」でお知らせします。</div>
+      </div>
+
+      <div class="field reveal" id="compField">
+        <label for="companion">付き添いの方の整理番号<span class="opt">いる場合のみ・1名まで</span></label>
+        <input id="companion" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例：0013" autocomplete="off">
+        <div class="hint">付き添いの方も、おとなりの椅子席をご用意します。</div>
+      </div>
+
+      <button type="button" class="link talk-only" id="seatTalk" hidden>スマホでの入力がむずかしい方は、トークで申し込めます →</button>
 
       <div class="field">
         <label for="pref">お住まいの都道府県<span class="opt">任意</span></label>
@@ -339,8 +391,33 @@
       <div class="msg" id="msgLost"></div>
     </section>
 
-    <p class="ver">ver.5</p>
+    <div class="talk talk-only" id="talkCard" hidden>
+      <h4>困ったときは</h4>
+      <p>登録や優先席のこと、チケットの紛失など、公式LINEのトークでスタッフがお答えします。</p>
+      <button type="button" class="btn line" id="talkBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
+        トークで相談する
+      </button>
+    </div>
+
+    <p class="ver">ver.9</p>
   </main>
+
+  <!-- 優先席の申込シート（マイチケットから） -->
+  <div class="modal" id="seatModal" hidden>
+    <div class="modal-bg" id="seatModalBg"></div>
+    <div class="modal-sheet">
+      <h3>優先席を申し込む</h3>
+      <p class="lead" id="seatModalLead"></p>
+      <div class="field">
+        <label for="mComp">付き添いの方の整理番号<span class="opt">いる場合のみ・1名まで</span></label>
+        <input id="mComp" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例：0013" autocomplete="off">
+      </div>
+      <button type="button" class="btn primary" id="mOk">申し込む</button>
+      <button type="button" class="btn outline" id="mCancel">やめる</button>
+      <div class="msg" id="msgModal"></div>
+    </div>
+  </div>
 
   <!-- タブバー -->
   <nav class="tabbar">
@@ -382,6 +459,12 @@
   let photoData = '';        // 送る写真（縮小済み）
   let photoRequired = true;  // 「設定」シートで変えられる
   let selectedAge = '';
+  let seatOpen = true;       // 「設定」シートの「優先席の受付」
+  let seatRemaining = -1;    // 残り席数（-1 は上限なし）
+  let oaId = '';             // 公式LINEのID（「設定」シート）
+  const TALK_SEAT = '【優先席の申込】\nお名前：\n整理番号：\n付き添いの方の整理番号（いる場合）：';
+  const TALK_HELP = '【整理番号について】\n整理番号：\nご用件：';
+  const ICON_CHAIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8.5h10"/><path d="M5.5 11.5h13v3.5h-13z"/><line x1="7" y1="15" x2="6" y2="21"/><line x1="17" y1="15" x2="18" y2="21"/></svg>';
 
   const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="7.5 12.5 10.5 15.5 16.5 9"/></svg>';
   const ICON_LOST = '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="7.5" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12" y2="16.5"/></svg>';
@@ -433,6 +516,48 @@
   }
 
   // 年代チップ
+  function setupSeat() {
+    $('seatCheck').addEventListener('change', () => {
+      const on = $('seatCheck').checked;
+      $('compField').classList.toggle('open', on);
+      if (!on) $('companion').value = '';
+    });
+    $('mCancel').addEventListener('click', closeSeatModal);
+    $('seatModalBg').addEventListener('click', closeSeatModal);
+    $('mOk').addEventListener('click', submitSeatModal);
+    $('seatTalk').addEventListener('click', () => openTalk(TALK_SEAT));
+    $('talkBtn').addEventListener('click', () => openTalk(TALK_HELP));
+  }
+  let modalTicket = null;
+  function openSeatModal(t) {
+    modalTicket = t;
+    $('seatModalLead').textContent = 'No.' + t.label + ' で申し込みます。ご高齢の方、妊娠中の方、体調などの理由で、立ったままのご観覧がむずかしい方向けの席です。'
+      + (seatRemaining > 0 ? '（残り ' + seatRemaining + '席）' : '');
+    $('mComp').value = '';
+    clearMsg('msgModal');
+    $('seatModal').hidden = false;
+  }
+  function closeSeatModal() { $('seatModal').hidden = true; modalTicket = null; }
+  async function submitSeatModal() {
+    if (!modalTicket) return;
+    const btn = $('mOk');
+    btn.disabled = true; btn.textContent = '送信中…';
+    const r = await api('setSeat', { ticket: modalTicket.no, seat: true, companion: $('mComp').value.trim() });
+    btn.disabled = false; btn.textContent = '申し込む';
+    if (r.ok) { closeSeatModal(); await loadMine(); }
+    else showMsg('msgModal', false, r.error || '申し込めませんでした。');
+  }
+
+  // 公式LINEのトーク画面を、メッセージ入力済みで開く
+  function openTalk(text) {
+    if (!oaId) return;
+    const url = 'https://line.me/R/oaMessage/' + encodeURIComponent(oaId) + '/?' + encodeURIComponent(text);
+    try {
+      if (liff.isInClient()) { liff.openWindow({ url: url, external: false }); return; }
+    } catch (e) {}
+    location.href = url;
+  }
+
   function setupAges() {
     const box = $('ageChips');
     AGES.forEach(a => {
@@ -476,6 +601,9 @@
         $('photoClear').hidden = false;
       } catch (err) {
         clearPhoto();
+      $('seatCheck').checked = false;
+      $('companion').value = '';
+      $('compField').classList.remove('open');
         showMsg('msgTicket', false, 'この写真は読み込めませんでした。別の写真を選んでください。');
       }
     });
@@ -495,6 +623,15 @@
     const req = $('photoReq');
     req.textContent = photoRequired ? '必須' : '任意';
     req.className = photoRequired ? 'req' : 'opt';
+    oaId = cfg.oaId || '';
+    document.querySelectorAll('.talk-only').forEach(el => { el.hidden = !oaId; });
+    seatOpen = cfg.seatOpen !== false;
+    seatRemaining = (typeof cfg.seatRemaining === 'number') ? cfg.seatRemaining : -1;
+    $('seatField').style.display = seatOpen ? '' : 'none';
+    const full = seatRemaining === 0;
+    $('seatBox').classList.toggle('off', full);
+    $('seatLeft').textContent = full ? '満席になりました。' : (seatRemaining > 0 ? '残り ' + seatRemaining + '席。' : '');
+    if (!seatOpen || full) $('seatCheck').checked = false;
   }
 
   // GASに送る（IDトークンをつけて送り、本人確認はGAS側で行う）
@@ -563,6 +700,23 @@
       const no = document.createElement('div'); no.className = 'tk-no'; no.textContent = t.label;
       const meta = document.createElement('div'); meta.className = 'tk-meta'; meta.textContent = t.name + '　' + t.at + ' 登録';
       main.appendChild(label); main.appendChild(no); main.appendChild(meta);
+      if (t.seat && t.seatNo) {
+        // 席番号が出ていたら表示だけ（取り消しはトークで）
+        const chip = document.createElement('span');
+        chip.className = 'seat-chip fixed';
+        chip.innerHTML = ICON_CHAIR + '<span></span>';
+        chip.lastChild.textContent = '優先席 ' + t.seatNo;
+        main.appendChild(chip);
+        if (t.companion) { const c = document.createElement('div'); c.className = 'comp-line'; c.textContent = '付き添い No.' + t.companion; main.appendChild(c); }
+      } else if (t.seat || (seatOpen && seatRemaining !== 0)) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'seat-chip' + (t.seat ? ' on' : '');
+        chip.innerHTML = ICON_CHAIR + '<span>' + (t.seat ? '優先席を申込中' : '優先席を申し込む') + '</span>';
+        chip.addEventListener('click', () => toggleSeat(t, chip));
+        main.appendChild(chip);
+        if (t.seat && t.companion) { const c = document.createElement('div'); c.className = 'comp-line'; c.textContent = '付き添い No.' + t.companion; main.appendChild(c); }
+      }
 
       const stub = document.createElement('div'); stub.className = 'tk-stub';
       stub.innerHTML = lost ? ICON_LOST : ICON_OK;
@@ -588,6 +742,21 @@
       sel.appendChild(o);
     });
     updateLostButton();
+  }
+
+  // マイチケットから椅子席の希望を切り替える
+  async function toggleSeat(t, chip) {
+    const want = !t.seat;
+    if (want) return openSeatModal(t);
+    if (!confirm('No.' + t.label + ' の優先席のお申し込みを取り消しますか？')) return;
+    chip.disabled = true;
+    const r = await api('setSeat', { ticket: t.no, seat: want });
+    if (r.ok) {
+      await loadMine();  // 残り席数も更新
+    } else {
+      chip.disabled = false;
+      alert(r.error || '変更できませんでした。');
+    }
   }
 
   function updateLostButton() {
@@ -620,11 +789,15 @@
     const btn = $('btnTicket');
     btn.disabled = true; btn.textContent = photoData ? '写真を送っています…' : '登録中…';
     const r = await api('submitTicket', {
-      ticket: no, name: name, age: selectedAge, pref: $('pref').value, city: $('city').value, photo: photoData
+      ticket: no, name: name, age: selectedAge, pref: $('pref').value, city: $('city').value, photo: photoData,
+      seat: $('seatCheck').checked, companion: $('companion').value.trim()
     });
     btn.disabled = false; btn.textContent = '登録する';
     if (r.ok) {
-      showMsg('msgTicket', true, '整理番号 ' + r.label + ' を登録しました！\n「マイチケット」でいつでも確認できます。');
+      let m = '整理番号 ' + r.label + ' を登録しました！\n「マイチケット」でいつでも確認できます。';
+      if (r.seat) m += '\n優先席のお申し込みも受け付けました' + (r.companion ? '（付き添い No.' + r.companion + '）' : '') + '。席番号は公演前にお知らせします。';
+      if (r.seatFull) m += '\n※優先席は満席のため、お申し込みできませんでした。申し訳ありません。';
+      showMsg('msgTicket', !r.seatFull, m);
       $('ticketNo').value = '';
       clearPhoto();
       try { localStorage.setItem('seiriban_name', name); localStorage.setItem('seiriban_age', selectedAge); } catch (e) {}
@@ -660,6 +833,7 @@
     renderCountdown();
     setupPlaces();
     setupAges();
+    setupSeat();
     setupPhoto();
     document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     try {
