@@ -294,7 +294,7 @@
       <div class="msg" id="msgLost"></div>
     </section>
 
-    <p class="ver">ver.4</p>
+    <p class="ver">ver.4.1</p>
   </main>
 
   <!-- タブバー -->
@@ -545,7 +545,8 @@
     try {
       await liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true });
     } catch (e) {
-      $('loading').textContent = '読み込みに失敗しました。LINEアプリから開き直してください。';
+      $('loading').textContent = '読み込みに失敗しました。LINEアプリから開き直してください。\n（' + ((e && e.code) ? e.code + '：' : '') + ((e && e.message) ? e.message : String(e)) + '）';
+      $('loading').style.whiteSpace = 'pre-wrap';
       return;
     }
 
