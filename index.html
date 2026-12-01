@@ -137,8 +137,8 @@
 
 <script>
   // ===================== 設定（ここだけ書き換える） =====================
-  const LIFF_ID = '';  // LINEミニアプリのLIFF ID（例：2010741413-xxxxxxxx）
-  const GAS_URL = '';  // GASのウェブアプリURL（https://script.google.com/macros/s/…/exec）
+  const LIFF_ID = '2012898832-WUhl7SNI';  // LINEミニアプリのLIFF ID（例：2010741413-xxxxxxxx）
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycby-VS4aVGYB-4MYAWVAk9RHE1J6VEFdYkH00q1hN0ht9c3yEV73zVuroTALcB7JiZVh/exec';  // GASのウェブアプリURL（https://script.google.com/macros/s/…/exec）
 
   // ===================== ここから下は触らなくてOK =====================
   const PREFS = ['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県',
@@ -159,20 +159,42 @@
   }
 
   // GASに送る（IDトークンをつけて送り、本人確認はGAS側で行う）
+  // 【】で始まるメッセージは設定ミスのときだけ出る（テスト中の原因探し用）
   async function api(action, data) {
+    if (!GAS_URL) return { ok: false, error: '【設定】index.html の GAS_URL が空です。' };
     const idToken = liff.getIDToken();
     if (!idToken) {
-      liff.login({ redirectUri: location.href });
-      return { ok: false, error: 'ログインしています…' };
+      if (!liff.isInClient()) {
+        liff.login({ redirectUri: location.href });
+        return { ok: false, error: 'ログインしています…' };
+      }
+      return { ok: false, error: '【設定】LINEのIDトークンが取れませんでした。チャネルの権限に openid が入っているか確認してください。' };
     }
+
+    // 30秒たっても返事がなければ止める（「登録中…」のまま固まらないように）
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
+    let res;
     try {
-      const res = await fetch(GAS_URL, {
+      res = await fetch(GAS_URL, {
         method: 'POST',
-        body: JSON.stringify(Object.assign({ action: action, idToken: idToken }, data || {}))
+        body: JSON.stringify(Object.assign({ action: action, idToken: idToken }, data || {})),
+        signal: ctrl.signal
       });
-      return await res.json();
     } catch (e) {
-      return { ok: false, error: '通信できませんでした。電波の良いところで、もう一度お試しください。' };
+      clearTimeout(timer);
+      if (e.name === 'AbortError') {
+        return { ok: false, error: '30秒たっても返事がありませんでした。少し待ってから、もう一度お試しください。\n【設定】GASの「実行数」にエラーが出ていないか確認してください。' };
+      }
+      return { ok: false, error: '通信できませんでした。電波の良いところで、もう一度お試しください。\n【設定】GASのデプロイが「アクセスできるユーザー：全員」になっているか確認してください。' };
+    }
+    clearTimeout(timer);
+
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      return { ok: false, error: '【設定】GASから想定外の返事が来ました（' + res.status + '）。GAS_URL が「/exec」で終わっているか、デプロイ設定を確認してください。' };
     }
   }
 
