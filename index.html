@@ -234,6 +234,18 @@
   .talk h4 { margin: 0 0 4px; font-size: 16px; font-weight: 900; }
   .talk p { margin: 0 0 12px; font-size: 13px; color: var(--sub); }
   .btn.line { background: #06C755; border-color: #06C755; color: #fff; height: 50px; font-size: 15px; }
+  .assist {
+    display: flex; gap: 14px; align-items: center; margin: 0 0 24px; padding: 16px;
+    border-radius: 18px; background: #E9F9EF; border: 2px solid #06C755;
+  }
+  .assist-text { flex: 1; font-size: 15px; font-weight: 800; line-height: 1.5; color: #0B5B2C; }
+  .assist-text small { display: block; font-size: 13px; font-weight: 600; color: #2F6B45; margin-top: 2px; }
+  .assist .btn.line { width: auto; flex: none; height: 48px; padding: 0 16px; margin: 0; font-size: 15px; }
+  .seat-note {
+    margin-bottom: 10px; padding: 12px 14px; border-radius: 12px; background: #FFF6D6;
+    font-size: 13px; line-height: 1.7; color: #4A3B00;
+  }
+  .seat-note b { font-weight: 800; }
   .comp-line { font-size: 12px; font-weight: 800; margin-top: 6px; }
 
   /* ===== 下から出るシート ===== */
@@ -276,6 +288,11 @@
       <h2>整理番号を登録</h2>
       <p class="lead">チケットに書かれている番号を、1枚ずつ登録してください。</p>
 
+      <div class="assist talk-only" id="assistBox" hidden>
+        <div class="assist-text">スマホでの入力がむずかしい方へ<small>トークで送っていただければ、スタッフが代わりに登録します。</small></div>
+        <button type="button" class="btn line" id="assistBtn">トークで送る</button>
+      </div>
+
       <div class="field">
         <label for="ticketNo">整理番号</label>
         <input id="ticketNo" class="big" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例：0001" autocomplete="off">
@@ -307,13 +324,14 @@
       </div>
 
       <div class="field" id="seatField">
-        <label for="seatCheck">優先席（椅子席）<span class="opt">ご希望の方のみ・無料</span></label>
+        <label for="seatCheck">優先席（椅子席）<span class="opt">必要な方のみ</span></label>
+        <div class="seat-note"><b>この公演はスタンディング（立ち見）です。</b>優先席は、ご高齢の方、妊娠中の方、体調などの理由で、<b>立ったままのご観覧がむずかしい方のための席</b>です。席数に限りがあるため、立ってご覧いただける方はお申し込みをお控えください。</div>
         <label class="check" id="seatBox">
           <input type="checkbox" id="seatCheck">
           <span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 10 18 20 6"/></svg></span>
-          <span><b>優先席を申し込む</b><br>ご高齢の方、妊娠中の方、体調などの理由で、立ったままのご観覧がむずかしい方はチェックしてください。理由をお聞きすることはありません。</span>
+          <span><b>立ったままの観覧がむずかしいため、優先席を申し込む</b><br>理由をお聞きすることはありません。</span>
         </label>
-        <div class="hint"><span class="seat-left" id="seatLeft"></span>チケット1枚（1名）ごとのお申し込みです。先着順で受け付け、席番号は公演前に「マイチケット」でお知らせします。</div>
+        <div class="hint"><span class="seat-left" id="seatLeft"></span>チケット1枚（1名）ごとのお申し込みです。席番号は公演前に「マイチケット」でお知らせします。</div>
       </div>
 
       <div class="field reveal" id="compField">
@@ -322,7 +340,6 @@
         <div class="hint">付き添いの方も、おとなりの椅子席をご用意します。</div>
       </div>
 
-      <button type="button" class="link talk-only" id="seatTalk" hidden>スマホでの入力がむずかしい方は、トークで申し込めます →</button>
 
       <div class="field">
         <label for="pref">お住まいの都道府県<span class="opt">任意</span></label>
@@ -400,7 +417,7 @@
       </button>
     </div>
 
-    <p class="ver">ver.9</p>
+    <p class="ver">ver.10</p>
   </main>
 
   <!-- 優先席の申込シート（マイチケットから） -->
@@ -462,7 +479,7 @@
   let seatOpen = true;       // 「設定」シートの「優先席の受付」
   let seatRemaining = -1;    // 残り席数（-1 は上限なし）
   let oaId = '';             // 公式LINEのID（「設定」シート）
-  const TALK_SEAT = '【優先席の申込】\nお名前：\n整理番号：\n付き添いの方の整理番号（いる場合）：';
+  const TALK_REGISTER = '【整理番号の登録】\nお名前：\n整理番号：\n年代：\n優先席（立ったままの観覧がむずかしい方のみ）：必要／不要\n付き添いの方の整理番号（優先席の方でいる場合）：\n\n※チケットの写真もこのトークに送ってください';
   const TALK_HELP = '【整理番号について】\n整理番号：\nご用件：';
   const ICON_CHAIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8.5h10"/><path d="M5.5 11.5h13v3.5h-13z"/><line x1="7" y1="15" x2="6" y2="21"/><line x1="17" y1="15" x2="18" y2="21"/></svg>';
 
@@ -518,6 +535,9 @@
   // 年代チップ
   function setupSeat() {
     $('seatCheck').addEventListener('change', () => {
+      if ($('seatCheck').checked && !confirm('この公演はスタンディングです。\n優先席は、立ったままのご観覧がむずかしい方のための席です。\n\n優先席を申し込みますか？')) {
+        $('seatCheck').checked = false;
+      }
       const on = $('seatCheck').checked;
       $('compField').classList.toggle('open', on);
       if (!on) $('companion').value = '';
@@ -525,14 +545,13 @@
     $('mCancel').addEventListener('click', closeSeatModal);
     $('seatModalBg').addEventListener('click', closeSeatModal);
     $('mOk').addEventListener('click', submitSeatModal);
-    $('seatTalk').addEventListener('click', () => openTalk(TALK_SEAT));
+    $('assistBtn').addEventListener('click', () => openTalk(TALK_REGISTER));
     $('talkBtn').addEventListener('click', () => openTalk(TALK_HELP));
   }
   let modalTicket = null;
   function openSeatModal(t) {
     modalTicket = t;
-    $('seatModalLead').textContent = 'No.' + t.label + ' で申し込みます。ご高齢の方、妊娠中の方、体調などの理由で、立ったままのご観覧がむずかしい方向けの席です。'
-      + (seatRemaining > 0 ? '（残り ' + seatRemaining + '席）' : '');
+    $('seatModalLead').textContent = 'No.' + t.label + ' で申し込みます。この公演はスタンディングです。優先席は、ご高齢の方、妊娠中の方、体調などの理由で、立ったままのご観覧がむずかしい方のための席です。席数に限りがあるため、立ってご覧いただける方はお申し込みをお控えください。';
     $('mComp').value = '';
     clearMsg('msgModal');
     $('seatModal').hidden = false;
@@ -630,7 +649,7 @@
     $('seatField').style.display = seatOpen ? '' : 'none';
     const full = seatRemaining === 0;
     $('seatBox').classList.toggle('off', full);
-    $('seatLeft').textContent = full ? '満席になりました。' : (seatRemaining > 0 ? '残り ' + seatRemaining + '席。' : '');
+    $('seatLeft').textContent = full ? '優先席の受付は終了しました。' : '';
     if (!seatOpen || full) $('seatCheck').checked = false;
   }
 
