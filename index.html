@@ -246,6 +246,30 @@
     font-size: 13px; line-height: 1.7; color: #4A3B00;
   }
   .seat-note b { font-weight: 800; }
+  /* ===== フォームのまとまり ===== */
+  .group {
+    margin-top: 26px; padding: 22px 18px 6px; border-radius: 20px;
+    background: #fff; border: 2px solid var(--line);
+  }
+  .group + .group { margin-top: 22px; }
+  .group.survey { background: #FAFAFC; }
+  .group-head { display: flex; gap: 12px; align-items: center; margin-bottom: 22px; }
+  .group-no {
+    flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff;
+    display: grid; place-items: center; font-size: 15px; font-weight: 900;
+  }
+  .group-title { font-size: 19px; font-weight: 900; line-height: 1.3; }
+  .group-sub { font-size: 12px; color: var(--mute); font-weight: 600; }
+  .group .field { margin-bottom: 30px; }
+  .group .field:last-child { margin-bottom: 20px; }
+  .group .field > label { font-size: 14px; line-height: 1.6; }
+  .group .reveal.open { margin-bottom: 30px; }
+  .survey-note {
+    margin: -6px 0 26px; padding: 12px 14px; border-radius: 12px; background: #EEF0F5;
+    font-size: 12px; line-height: 1.75; color: #4B4B55;
+  }
+  .survey-note b { font-weight: 800; color: var(--ink); }
+  #btnTicket { margin-top: 26px; }
   .comp-line { font-size: 12px; font-weight: 800; margin-top: 6px; }
 
   /* ===== 下から出るシート ===== */
@@ -293,62 +317,89 @@
         <button type="button" class="btn line" id="assistBtn">トークで送る</button>
       </div>
 
-      <div class="field">
-        <label for="ticketNo">整理番号</label>
-        <input id="ticketNo" class="big" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例：0001" autocomplete="off">
-        <div class="hint">1〜1451の番号</div>
+      <!-- ===== チケット情報 ===== -->
+      <div class="group">
+        <div class="group-head">
+          <span class="group-no">1</span>
+          <div><div class="group-title">チケット情報</div><div class="group-sub">ご入場に使う大切な情報です</div></div>
+        </div>
+
+        <div class="field">
+          <label for="ticketNo">整理番号<span class="req">必須</span></label>
+          <input id="ticketNo" class="big" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例：0001" autocomplete="off">
+          <div class="hint">チケットに書かれている番号（1〜1451）</div>
+        </div>
+
+        <div class="field">
+          <label for="photoInput">チケットの写真<span class="req" id="photoReq">必須</span></label>
+          <label class="photo" id="photoBox">
+            <input type="file" id="photoInput" accept="image/*">
+            <div class="photo-empty">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              タップして撮影・選択
+              <small>整理番号がはっきり写るように撮ってください</small>
+            </div>
+            <img id="photoPreview" alt="チケットの写真">
+          </label>
+          <button type="button" class="link" id="photoClear" hidden>写真を選び直す</button>
+        </div>
+
+        <div class="field">
+          <label for="name">お名前<span class="req">必須</span><span class="opt">ニックネーム可</span></label>
+          <input id="name" maxlength="30" autocomplete="name" placeholder="例：ながり">
+          <div class="hint">チケットを紛失したとき、当日受付でご本人の確認に使います</div>
+        </div>
+
+        <div class="field" id="seatField">
+          <label for="seatCheck">優先席（椅子席）<span class="opt">必要な方のみ</span></label>
+          <div class="seat-note"><b>この公演はスタンディング（立ち見）です。</b>優先席は、ご高齢の方、妊娠中の方、体調などの理由で、<b>立ったままのご観覧がむずかしい方のための席</b>です。席数に限りがあるため、立ってご覧いただける方はお申し込みをお控えください。</div>
+          <label class="check" id="seatBox">
+            <input type="checkbox" id="seatCheck">
+            <span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 10 18 20 6"/></svg></span>
+            <span><b>立ったままの観覧がむずかしいため、優先席を申し込む</b><br>理由をお聞きすることはありません。</span>
+          </label>
+          <div class="hint"><span class="seat-left" id="seatLeft"></span>チケット1枚（1名）ごとのお申し込みです。席番号は公演前に「マイチケット」でお知らせします。</div>
+        </div>
+
+        <div class="field reveal" id="compField">
+          <label for="companion">付き添いの方の整理番号<span class="opt">いる場合のみ・1名まで</span></label>
+          <input id="companion" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例：0013" autocomplete="off">
+          <div class="hint">付き添いの方も、おとなりの椅子席をご用意します。</div>
+        </div>
       </div>
 
-      <div class="field">
-        <label for="photoInput">チケットの写真<span class="req" id="photoReq">必須</span></label>
-        <label class="photo" id="photoBox">
-          <input type="file" id="photoInput" accept="image/*">
-          <div class="photo-empty">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
-            タップして撮影・選択
-            <small>整理番号がはっきり写るように撮ってください</small>
-          </div>
-          <img id="photoPreview" alt="チケットの写真">
-        </label>
-        <button type="button" class="link" id="photoClear" hidden>写真を選び直す</button>
-      </div>
+      <!-- ===== アンケート ===== -->
+      <div class="group survey">
+        <div class="group-head">
+          <span class="group-no">2</span>
+          <div><div class="group-title">アンケート<span class="opt">すべて任意</span></div><div class="group-sub">答えたいものだけで大丈夫です</div></div>
+        </div>
+        <div class="survey-note">いただいた回答は、今後の運営の参考にさせていただきます。また、<b>個人が特定されない形で集計した全体の情報</b>を、協賛企業やメディアに提供させていただく場合があります。</div>
 
-      <div class="field">
-        <label for="name">お名前<span class="opt">ニックネーム可</span></label>
-        <input id="name" maxlength="30" autocomplete="name" placeholder="例：ながり">
-      </div>
+        <div class="field">
+          <label>年代</label>
+          <div class="chips" id="ageChips"></div>
+        </div>
 
-      <div class="field">
-        <label>年代<span class="req">必須</span></label>
-        <div class="chips" id="ageChips"></div>
-      </div>
+        <div class="field">
+          <label for="pref">お住まいの都道府県</label>
+          <select id="pref"><option value="">選ばない</option></select>
+        </div>
 
-      <div class="field" id="seatField">
-        <label for="seatCheck">優先席（椅子席）<span class="opt">必要な方のみ</span></label>
-        <div class="seat-note"><b>この公演はスタンディング（立ち見）です。</b>優先席は、ご高齢の方、妊娠中の方、体調などの理由で、<b>立ったままのご観覧がむずかしい方のための席</b>です。席数に限りがあるため、立ってご覧いただける方はお申し込みをお控えください。</div>
-        <label class="check" id="seatBox">
-          <input type="checkbox" id="seatCheck">
-          <span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 10 18 20 6"/></svg></span>
-          <span><b>立ったままの観覧がむずかしいため、優先席を申し込む</b><br>理由をお聞きすることはありません。</span>
-        </label>
-        <div class="hint"><span class="seat-left" id="seatLeft"></span>チケット1枚（1名）ごとのお申し込みです。席番号は公演前に「マイチケット」でお知らせします。</div>
-      </div>
+        <div class="field reveal" id="cityField">
+          <label for="city">市区町村</label>
+          <select id="city"></select>
+        </div>
 
-      <div class="field reveal" id="compField">
-        <label for="companion">付き添いの方の整理番号<span class="opt">いる場合のみ・1名まで</span></label>
-        <input id="companion" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例：0013" autocomplete="off">
-        <div class="hint">付き添いの方も、おとなりの椅子席をご用意します。</div>
-      </div>
+        <div class="field">
+          <label>2026年6月20日の長利和季ワンマンライブ（仙台PIT）にご来場されましたか？</label>
+          <div class="chips" id="prevChips"></div>
+        </div>
 
-
-      <div class="field">
-        <label for="pref">お住まいの都道府県<span class="opt">任意</span></label>
-        <select id="pref"><option value="">選ばない</option></select>
-      </div>
-
-      <div class="field reveal" id="cityField">
-        <label for="city">市区町村<span class="opt">任意</span></label>
-        <select id="city"></select>
+        <div class="field">
+          <label>長利和季を知ったきっかけは？<span class="opt">いちばん最初のもの</span></label>
+          <div class="chips" id="srcChips"></div>
+        </div>
       </div>
 
       <button type="button" class="btn primary" id="btnTicket">登録する</button>
@@ -418,7 +469,7 @@
       </button>
     </div>
 
-    <p class="ver">ver.13</p>
+    <p class="ver">ver.14</p>
   </main>
 
   <!-- 優先席の申込シート（マイチケットから） -->
@@ -484,10 +535,13 @@
       '利府町','大和町','大郷町','大衡村','色麻町','加美町','涌谷町','美里町','女川町','南三陸町']
   };
 
-  const AGES = ['10代', '20代', '30代', '40代', '50代', '60代', '70代以上', '回答しない'];
+  const AGES = ['10代', '20代', '30代', '40代', '50代', '60代', '70代以上'];
+  const PREVS = ['はい', 'いいえ'];
+  const SOURCES = ['長利和季本人から', '家族・友人・知人から', 'サポートメンバー・共演者から', 'ライブ・イベントで見て',
+    '長利和季のスタジオで', 'Instagram', 'X（旧Twitter）', 'TikTok', 'YouTube', 'ラジオ・新聞・テレビ', 'チラシ・ポスター', 'その他'];
+  const picked = { age: '', prev: '', src: '' };  // アンケートで選んだもの（もう一度押すと外れる）
   let photoData = '';        // 送る写真（縮小済み）
   let photoRequired = true;  // 「設定」シートで変えられる
-  let selectedAge = '';
   let seatOpen = true;       // 「設定」シートの「優先席の受付」
   let seatRemaining = -1;    // 残り席数（-1 は上限なし）
   let oaId = '';             // 公式LINEのID（「設定」シート）
@@ -617,18 +671,22 @@
     $('friendModal').hidden = false;
   }
 
-  function setupAges() {
-    const box = $('ageChips');
-    AGES.forEach(a => {
+  // 選択式のボタン（もう一度押すと選択が外れる）
+  function setupChips(boxId, key, options) {
+    const box = $(boxId);
+    options.forEach(v => {
       const b = document.createElement('button');
-      b.type = 'button'; b.textContent = a; b.dataset.age = a;
-      b.addEventListener('click', () => selectAge(a));
+      b.type = 'button'; b.textContent = v; b.dataset.v = v;
+      b.addEventListener('click', () => {
+        picked[key] = (picked[key] === v) ? '' : v;
+        box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === picked[key]));
+      });
       box.appendChild(b);
     });
   }
-  function selectAge(a) {
-    selectedAge = a;
-    document.querySelectorAll('#ageChips button').forEach(b => b.classList.toggle('on', b.dataset.age === a));
+  function clearChips() {
+    Object.keys(picked).forEach(k => { picked[k] = ''; });
+    document.querySelectorAll('.chips button').forEach(x => x.classList.remove('on'));
   }
 
   // 写真：選んだら縮小して（長い辺1400px・JPEG）プレビュー
@@ -854,11 +912,11 @@
     if (!no) return showMsg('msgTicket', false, '整理番号を入力してください。');
     if (photoRequired && !photoData) return showMsg('msgTicket', false, 'チケットの写真を添付してください。');
     if (!name) return showMsg('msgTicket', false, 'お名前を入力してください。');
-    if (!selectedAge) return showMsg('msgTicket', false, '年代を選んでください。');
     const btn = $('btnTicket');
     btn.disabled = true; btn.textContent = photoData ? '写真を送っています…' : '登録中…';
     const r = await api('submitTicket', {
-      ticket: no, name: name, age: selectedAge, pref: $('pref').value, city: $('city').value, photo: photoData,
+      ticket: no, name: name, age: picked.age, pref: $('pref').value, city: $('city').value, photo: photoData,
+      prev: picked.prev, src: picked.src,
       seat: $('seatCheck').checked, companion: $('companion').value.trim()
     });
     btn.disabled = false; btn.textContent = '登録する';
@@ -870,7 +928,8 @@
       showMsg('msgTicket', !r.seatFull, m);
       $('ticketNo').value = '';
       clearPhoto();
-      try { localStorage.setItem('seiriban_name', name); localStorage.setItem('seiriban_age', selectedAge); } catch (e) {}
+      try { localStorage.setItem('seiriban_name', name); } catch (e) {}
+      clearChips(); $('pref').value = ''; $('city').value = ''; $('cityField').classList.remove('open');
       setTimeout(suggestFriend, 600);
       loadMine();
     } else {
@@ -903,13 +962,14 @@
   (async () => {
     renderCountdown();
     setupPlaces();
-    setupAges();
+    setupChips('ageChips', 'age', AGES);
+    setupChips('prevChips', 'prev', PREVS);
+    setupChips('srcChips', 'src', SOURCES);
     setupSeat();
     setupPhoto();
     document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     try {
       const n = localStorage.getItem('seiriban_name'); if (n) $('name').value = n;
-      const a = localStorage.getItem('seiriban_age'); if (a && AGES.includes(a)) selectAge(a);
     } catch (e) {}
 
     try {
